@@ -1,4 +1,4 @@
-# Six-month development roadmap
+# Development roadmap
 
 This is a proposed schedule from the start of active development, not a claim of completed work or guaranteed adoption. Public releases should follow actual testing. Prioritize the tested CLI, SDK and health adapters; desktop, AI and extra domains are stretch goals if engineering capacity is constrained.
 
