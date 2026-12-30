@@ -1,0 +1,77 @@
+"""Privacy-conscious, deterministic audit receipts."""
+from enum import StrEnum
+from typing import Any
+
+from . import __version__
+from .models import Dataset, Observation
+from .reconcile import AuditResult, Finding
+
+
+class VerificationMode(StrEnum):
+    PREFLIGHT = "preflight"
+    SUPPLIED_DESTINATION = "supplied-destination"
+
+
+def _artifact(dataset: Dataset) -> dict[str, Any]:
+    return {"sha256": dataset.input_sha256, "size_bytes": dataset.size_bytes,
+            "adapter": "csv", "adapter_version": "0.1", "profile": dataset.profile.value,
+            "record_count": dataset.input_count}
+
+
+def _private_record(observation: Observation) -> dict[str, Any]:
+    return {"row": observation.row, "type": observation.record_type,
+            "timestamp_utc": observation.observed_at.isoformat(),
+            "raw_timestamp": observation.raw_timestamp, "value": format(observation.value, "f"),
+            "raw_value": observation.raw_value, "unit": observation.unit}
+
+
+def _finding(item: Finding, include_values: bool) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "outcome": item.outcome,
+        "source_rows": [record.row for record in item.source],
+        "target_rows": [record.row for record in item.target],
+    }
+    if item.changed_fields:
+        result["changed_fields"] = list(item.changed_fields)
+    if item.source_issue is not None:
+        result["source_rows"].append(item.source_issue.row)
+        result["issue_code"] = item.source_issue.code
+    if item.target_issue is not None:
+        result["target_rows"].append(item.target_issue.row)
+        result["issue_code"] = item.target_issue.code
+    if include_values and item.record_id is not None:
+        result["record_id"] = item.record_id
+        result["source_records"] = [_private_record(record) for record in item.source]
+        result["target_records"] = [_private_record(record) for record in item.target]
+    return result
+
+
+def build_receipt(audit: AuditResult, mode: VerificationMode, *, include_values: bool = False) -> dict[str, Any]:
+    """Emit an audit report without raw record values or identifiers by default."""
+    mode = VerificationMode(mode)
+    limitations = [
+        "A pass only concerns supported records in the two supplied files under the declared exact policy.",
+        "File hashes identify bytes; they do not establish authenticity, completeness or clinical accuracy.",
+        "Record counts, row locations and file digests may still reveal information; review before sharing.",
+        "This prototype supports kg body mass and percent body fat only; unit conversion is not implemented.",
+    ]
+    if mode == VerificationMode.PREFLIGHT:
+        limitations.append("A preflight comparison is not independent evidence that a destination service stored the data.")
+    else:
+        limitations.append("The destination file is caller-supplied; its independent provenance is not authenticated.")
+    if include_values:
+        limitations.append("This report includes raw personal record identifiers, timestamps and values. Keep it private.")
+    return {
+        "receipt_version": "0.1",
+        "software_version": __version__,
+        "policy_id": "explicit-id-exact-decimal-aware-time-v1",
+        "verification_mode": mode.value,
+        "passed": audit.passed,
+        "coverage": audit.coverage,
+        "includes_record_values": include_values,
+        "artifacts": {"source": _artifact(audit.source), "target": _artifact(audit.target)},
+        "summary": {"findings": audit.counts, "source_accounted": audit.source_accounted,
+                    "target_accounted": audit.target_accounted},
+        "findings": [_finding(item, include_values) for item in audit.findings],
+        "limitations": limitations,
+    }
