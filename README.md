@@ -64,7 +64,7 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 ## Documentation
 
 - [Technical design](docs/design.md)
-- [Six-month roadmap](docs/roadmap.md)
+- [Roadmap](docs/roadmap.md)
 - [First prototype implementation plan](docs/implementation-plan.md)
 - [Security and privacy model](docs/security-and-privacy.md)
 - [Contributing](CONTRIBUTING.md)
