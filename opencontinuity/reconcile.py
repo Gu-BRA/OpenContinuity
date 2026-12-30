@@ -1,0 +1,100 @@
+"""Deterministic reconciliation by explicit shared record IDs."""
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+
+from .models import Dataset, InputIssue, Observation
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    outcome: str
+    record_id: str | None = None
+    source: tuple[Observation, ...] = ()
+    target: tuple[Observation, ...] = ()
+    source_issue: InputIssue | None = None
+    target_issue: InputIssue | None = None
+    changed_fields: tuple[str, ...] = ()
+
+    @property
+    def source_count(self) -> int:
+        return len(self.source) + int(self.source_issue is not None)
+
+    @property
+    def target_count(self) -> int:
+        return len(self.target) + int(self.target_issue is not None)
+
+
+@dataclass(frozen=True, slots=True)
+class AuditResult:
+    source: Dataset
+    target: Dataset
+    findings: tuple[Finding, ...]
+
+    @property
+    def counts(self) -> dict[str, int]:
+        return dict(sorted(Counter(item.outcome for item in self.findings).items()))
+
+    @property
+    def source_accounted(self) -> int:
+        return sum(item.source_count for item in self.findings)
+
+    @property
+    def target_accounted(self) -> int:
+        return sum(item.target_count for item in self.findings)
+
+    @property
+    def coverage(self) -> str:
+        partial = {"duplicate", "invalid", "unsupported", "empty_scope", "accounting_error"}
+        return ("partial" if any(item.outcome in partial for item in self.findings)
+                else "complete-for-declared-scope")
+
+    @property
+    def passed(self) -> bool:
+        return (bool(self.findings) and self.coverage == "complete-for-declared-scope"
+                and self.source_accounted == self.source.input_count
+                and self.target_accounted == self.target.input_count
+                and all(item.outcome in {"identical", "equivalent"} for item in self.findings))
+
+
+def _groups(dataset: Dataset) -> dict[str, tuple[Observation, ...]]:
+    records: dict[str, list[Observation]] = defaultdict(list)
+    for entry in dataset.records:
+        records[entry.record_id].append(entry)
+    return {key: tuple(sorted(entries, key=lambda entry: entry.row)) for key, entries in records.items()}
+
+
+def _match(key: str, source: tuple[Observation, ...], target: tuple[Observation, ...]) -> Finding:
+    if len(source) > 1 or len(target) > 1:
+        return Finding("duplicate", key, source, target)
+    if not source:
+        return Finding("unexpected", key, source, target)
+    if not target:
+        return Finding("missing", key, source, target)
+    left, right = source[0], target[0]
+    changes = tuple(label for label, a, b in (
+        ("type", left.record_type, right.record_type),
+        ("timestamp", left.observed_at, right.observed_at),
+        ("value", left.value, right.value),
+        ("unit", left.unit, right.unit),
+    ) if a != b)
+    if changes:
+        return Finding("modified", key, source, target, changed_fields=changes)
+    same_representation = (left.raw_timestamp == right.raw_timestamp and left.raw_value == right.raw_value)
+    return Finding("identical" if same_representation else "equivalent", key, source, target)
+
+
+def reconcile(source: Dataset, target: Dataset) -> AuditResult:
+    """Compare validated records; duplicates are never paired arbitrarily."""
+    left, right = _groups(source), _groups(target)
+    findings = [_match(key, left.get(key, ()), right.get(key, ())) for key in sorted(left.keys() | right.keys())]
+    findings.extend(Finding(issue.classification, source_issue=issue)
+                    for issue in sorted(source.issues, key=lambda item: (item.row, item.code)))
+    findings.extend(Finding(issue.classification, target_issue=issue)
+                    for issue in sorted(target.issues, key=lambda item: (item.row, item.code)))
+    if not findings:
+        findings.append(Finding("empty_scope"))
+    audit = AuditResult(source, target, tuple(findings))
+    if audit.source_accounted != source.input_count or audit.target_accounted != target.input_count:
+        findings.append(Finding("accounting_error"))
+        audit = AuditResult(source, target, tuple(findings))
+    return audit

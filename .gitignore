@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+docs/superpowers/
+.superpowers/
+# Personal exports and generated reports should be kept outside the repository.
+*.audit.json

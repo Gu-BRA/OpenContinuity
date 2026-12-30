@@ -28,11 +28,11 @@ Interfaces:
 - Parsed observation: stable ID, supported type, aware UTC timestamp, decimal value, unit and row locator.
 
 Test-driven acceptance:
-- [ ] Parse the public source fixture and confirm `Decimal("72.4")`, the original unit `kg` and normalized UTC timestamp.
-- [ ] Parse target fixture and confirm the changed value is exactly zero; reject a blank numerical field separately.
-- [ ] Reject malformed separators, absent/duplicate headers, missing identity or timezone, NaN/Infinity, unsupported units/types, oversized records and files. Account for all invalid or unsupported records.
-- [ ] Confirm repeated record IDs are reported without silently overwriting.
-- [ ] Run the ingestion test suite and commit only after the expected red/green cycle.
+- [x] Parse the public source fixture and confirm `Decimal("72.4")`, the original unit `kg` and normalized UTC timestamp.
+- [x] Parse target fixture and confirm the changed value is exactly zero; reject a blank numerical field separately.
+- [x] Reject malformed separators, absent/duplicate headers, missing identity or timezone, NaN/Infinity, unsupported units/types, oversized records and files. Account for all invalid or unsupported records.
+- [x] Confirm repeated record IDs are reported without silently overwriting.
+- [x] Run the ingestion test suite and commit only after the expected red/green cycle.
 
 Initial safety limits should be explicit and configurable within tested bounds; report an exceeded limit and fail, never silently truncate. Test format and resource constraints with synthetic data.
 
@@ -43,12 +43,12 @@ Files: `opencontinuity/reconcile.py`, `tests/test_reconcile.py`.
 Interfaces: `reconcile(source: Dataset, target: Dataset) -> AuditResult`. Outcome labels: identical, equivalent, modified, missing, unexpected, duplicate/ambiguous, invalid/unsupported. Any unsupported transform remains unresolved.
 
 Test-driven acceptance:
-- [ ] Reconcile the repository demonstration: mass-001 modified, mass-002 equivalent, mass-003 missing, mass-004 unexpected.
-- [ ] Account for every source and target record, including rejected and duplicate groups.
-- [ ] Identical values expressed with differing explicit offsets reconcile to the same instant.
-- [ ] Changed time, type, unit or value is never an unconditional pass. Explicit unit conversion is a later milestone.
-- [ ] Matching does not depend on input order; duplicates cannot be arbitrarily paired.
-- [ ] Run full tests and commit after implementation passes.
+- [x] Reconcile the repository demonstration: mass-001 modified, mass-002 equivalent, mass-003 missing, mass-004 unexpected.
+- [x] Account for every source and target record, including rejected and duplicate groups.
+- [x] Identical values expressed with differing explicit offsets reconcile to the same instant.
+- [x] Changed time, type, unit or value is never an unconditional pass. Explicit unit conversion is a later milestone.
+- [x] Matching does not depend on input order; duplicates cannot be arbitrarily paired.
+- [x] Run full tests and commit after implementation passes.
 
 ## Task 3 — CLI, receipt and CI
 
@@ -64,12 +64,12 @@ python -m opencontinuity audit examples/source.csv examples/target.csv \
 Exit 0: completed, declared scope reconciles without unresolved findings; exit 1: completed with discrepancies; exit 2: invalid arguments or execution/input failure.
 
 Test-driven acceptance:
-- [ ] CLI demo returns exit 1 and machine-readable summary with the four expected outcomes.
-- [ ] Identical valid artifacts return exit 0 under the declared policy; receipts distinguish preflight and supplied destination modes.
-- [ ] Invalid path/schema/limit produces exit 2 and actionable error; never claims a pass.
-- [ ] Receipt contains SHA-256 digests and version identifiers; the same inputs and policy produce the same deterministic result.
-- [ ] Default report avoids unnecessary raw personal data; any value-inclusive output requires an explicit option.
-- [ ] CI runs tests from a clean checkout on Python 3.12; test the demo from the repository root, then document actual capabilities and limitations.
+- [x] CLI demo returns exit 1 and machine-readable summary with the four expected outcomes.
+- [x] Identical valid artifacts return exit 0 under the declared policy; receipts distinguish preflight and supplied destination modes.
+- [x] Invalid path/schema/limit produces exit 2 and actionable error; never claims a pass.
+- [x] Receipt contains SHA-256 digests and version identifiers; the same inputs and policy produce the same deterministic result.
+- [x] Default report avoids unnecessary raw personal data; any value-inclusive output requires an explicit option.
+- [ ] GitHub Actions run verified after publication. Local Python 3.12 unit tests and demo were exercised from the repository root; actual capabilities and limitations are documented.
 
 ## Prototype release gate
 
