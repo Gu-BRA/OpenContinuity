@@ -1,0 +1,4 @@
+record_id,type,observed_at,value,unit
+mass-001,body_mass,2026-01-01T11:00:00Z,0,kg
+mass-002,body_mass,2026-01-02T11:00:00Z,71.8,kg
+mass-004,body_mass,2026-01-04T11:00:00Z,72.0,kg

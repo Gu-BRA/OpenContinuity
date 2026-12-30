@@ -2,7 +2,7 @@
 
 **Move your data. Keep its meaning. Verify the result.**
 
-OpenContinuity is an early-stage project intended for open-source release for independently verifying the integrity of personal data migrations across digital ecosystems.
+OpenContinuity is an early-stage open-source project for independently verifying the integrity of personal data migrations across digital ecosystems.
 
 Moving a file is not the same as preserving the information it contains. Changes in numeric locale, units, time zones, record identifiers, schema and export coverage can silently alter a dataset. OpenContinuity aims to make those changes visible and reproducible before a user relies on the migrated data.
 
@@ -34,13 +34,14 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 - [Technical design](docs/design.md)
 - [Six-month roadmap](docs/roadmap.md)
+- [First prototype implementation plan](docs/implementation-plan.md)
 - [Security and privacy model](docs/security-and-privacy.md)
 - [Contributing](CONTRIBUTING.md)
 - [Synthetic migration scenario](examples/README.md)
 
 ## License
 
-The proposed license for the implementation is Apache-2.0, subject to maintainer approval before the first code release.
+Licensed under the [Apache License, Version 2.0](LICENSE).
 
 ## Principles
 

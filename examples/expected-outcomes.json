@@ -1,0 +1,14 @@
+{
+  "fixture_version": "0.1-proposal",
+  "data_classification": "synthetic",
+  "verification_mode": "fixture",
+  "source_count": 3,
+  "target_count": 3,
+  "expected_unconditional_pass": false,
+  "findings": [
+    {"record_id": "mass-001", "outcome": "modified", "source_value_decimal": "72.4", "target_value_decimal": "0", "unit": "kg"},
+    {"record_id": "mass-002", "outcome": "equivalent", "source_value_decimal": "71.8", "target_value_decimal": "71.8", "unit": "kg"},
+    {"record_id": "mass-003", "outcome": "missing"},
+    {"record_id": "mass-004", "outcome": "unexpected"}
+  ]
+}
