@@ -6,6 +6,10 @@ from decimal import Decimal
 from enum import StrEnum
 
 
+class AppleHealthProfile(StrEnum):
+    XML = "apple_health_xml"
+
+
 class CsvProfile(StrEnum):
     DECIMAL_COMMA = "decimal_comma"
     DECIMAL_POINT = "decimal_point"
@@ -47,7 +51,7 @@ class InputIssue:
 class Dataset:
     input_sha256: str
     size_bytes: int
-    profile: CsvProfile
+    profile: CsvProfile | AppleHealthProfile
     input_count: int
     records: tuple[Observation, ...]
     issues: tuple[InputIssue, ...]

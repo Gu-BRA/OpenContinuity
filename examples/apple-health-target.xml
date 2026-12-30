@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+  <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Synthetic destination" unit="kg" startDate="2026-01-01 11:00:00 +0000" endDate="2026-01-01 11:00:00 +0000" value="0"/>
+  <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Synthetic destination" unit="kg" startDate="2026-01-02 11:00:00 +0000" endDate="2026-01-02 11:00:00 +0000" value="71.80"/>
+  <Record type="HKQuantityTypeIdentifierBodyFatPercentage" sourceName="Synthetic destination" unit="%" startDate="2026-01-04 11:00:00 +0000" endDate="2026-01-04 11:00:00 +0000" value="21"/>
+</HealthData>

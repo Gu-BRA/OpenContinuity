@@ -23,14 +23,32 @@ Save a receipt to a new file using shell redirection (choose a path distinct fro
 python -m unittest discover -v
 ```
 
+## Apple Health XML — experimental adapter
+
+Compare two extracted `export.xml` files, or an XML file with a mapped CSV. The repository provides only synthetic fixtures.
+
+```sh
+python -m opencontinuity audit examples/apple-health-source.xml examples/apple-health-target.xml \
+  --source-profile apple_health_xml --target-profile apple_health_xml \
+  --match-by point-time --mode preflight
+```
+
+This demonstration should exit **1** with one modified, one equivalent, one missing and one unexpected observation. For an independently obtained destination export, select `--mode supplied-destination`; the tool cannot authenticate the export's provenance.
+
+Apple Health records may lack a shared persistent identifier. XML input therefore requires an explicit `--match-by point-time` policy: compare candidate observations by type and exact UTC-normalized point timestamp, independent of value. Colliding candidates remain unresolved. A change in type or timestamp becomes missing/unexpected rather than an inferred pair. This policy does not establish that two observations originated with the same device or source. A CSV file used with this policy is matched by candidate time/type, not its CSV ID.
+
+The adapter currently supports `HKQuantityTypeIdentifierBodyMass` in kg and `HKQuantityTypeIdentifierBodyFatPercentage` in %. Both start and end must identify the same explicit instant. Other types, units, intervals and top-level objects (e.g. workouts and correlations) remain unsupported and make coverage partial. Personal profile and export metadata (`Me`, `ExportDate`), source/device/creation metadata, and nested metadata are excluded from the scalar measurement comparison; a pass is not whole-export equivalence. XML locators are one-based ordinals of counted top-level records/objects, excluding those two metadata descriptors.
+
+XML limits are 64 MiB, 500,000 counted objects, 1,000,000 total elements, depth 32 and 4,096 characters per field. Internal element/attribute declarations are accepted for compatibility; entity declarations and external DTDs are rejected. No archive extraction, direct HealthKit access or write-back is supported.
+
 ### Supported prototype scope
 
 - UTF-8 CSV with exactly five uniquely named headers: `record_id,type,observed_at,value,unit` (column order may differ).
 - Explicit `decimal_comma` (semicolon delimiter) or `decimal_point` (comma delimiter) profile; no grouping or scientific notation.
 - `body_mass` in kg and `body_fat_percentage` in percent. Cross-unit conversion and other types are unsupported and reported, not silently normalized.
-- Explicit shared IDs; no inferred identity matching. Full timezone offsets or `Z` are required; timestamps are normalized to UTC with up to microsecond precision.
+- CSV uses explicit shared IDs by default; the opt-in point-time policy is a bounded candidate match for scalar observations. Full timezone offsets or `Z` are required; timestamps are normalized to UTC with up to microsecond precision.
 - Exact decimal comparison, detection of modified, missing, unexpected, duplicate, invalid and unsupported records, and per-side reconciliation accounting.
-- Default input limits: 8 MiB, 100,000 records and 4,096 characters per field per file. Over-limit and structurally invalid input fail without partial success.
+- Default CSV input limits: 8 MiB, 100,000 records and 4,096 characters per field per file. Over-limit and structurally invalid input fail without partial success.
 - `preflight` or `supplied-destination` verification mode; a destination artifact is supplied by the caller and its provenance is not authenticated.
 
 Exit codes: **0** completed within declared scope with no unresolved differences; **1** completed with discrepancies or incomplete coverage; **2** fatal input or usage error.
@@ -51,7 +69,7 @@ The verification layer is an independent component: existing importers and aggre
 
 Health export portability: compare a source export with an independently obtained destination export or a generated migration artifact and detect losses, unexpected zero values, decimal separator mistakes, unit changes and timestamp mismatches.
 
-The initial prototype supports explicitly mapped CSV files; direct ingestion of exported Apple Health XML is the next planned adapter. Other integrations are proposals, not supported products. OpenContinuity will not diagnose medical conditions, modify source systems, or claim to certify clinical accuracy.
+The prototype supports explicitly mapped CSV files and experimental direct ingestion of selected scalar measurements from Apple Health XML. Other integrations are proposals, not supported products. OpenContinuity will not diagnose medical conditions, modify source systems, or claim to certify clinical accuracy.
 
 ## A simple example
 
@@ -59,7 +77,7 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 ## Project status
 
-**Prototype v0.1.0a1.** The CSV parser, deterministic reconciler, local CLI and JSON receipt are implemented as an initial alpha. Apple Health XML, automatic migrations, a stable SDK, desktop UI and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
+**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha. Automatic migrations, broader health type/unit support, a stable SDK, desktop UI and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
 
 ## Documentation
 
