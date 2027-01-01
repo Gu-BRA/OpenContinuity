@@ -3,8 +3,8 @@ from enum import StrEnum
 from typing import Any
 
 from . import __version__
-from .models import Dataset, Observation
-from .reconcile import AuditResult, Finding
+from .models import AppleHealthProfile, Dataset, Observation
+from .reconcile import AuditResult, Finding, IdentityPolicy
 
 
 class VerificationMode(StrEnum):
@@ -13,8 +13,10 @@ class VerificationMode(StrEnum):
 
 
 def _artifact(dataset: Dataset) -> dict[str, Any]:
+    xml = dataset.profile == AppleHealthProfile.XML
     return {"sha256": dataset.input_sha256, "size_bytes": dataset.size_bytes,
-            "adapter": "csv", "adapter_version": "0.1", "profile": dataset.profile.value,
+            "adapter": "apple-health-xml" if xml else "csv", "adapter_version": "0.1",
+            "profile": dataset.profile.value, "locator_kind": "top-level-record-ordinal" if xml else "physical-row",
             "record_count": dataset.input_count}
 
 
@@ -55,6 +57,10 @@ def build_receipt(audit: AuditResult, mode: VerificationMode, *, include_values:
         "Record counts, row locations and file digests may still reveal information; review before sharing.",
         "This prototype supports kg body mass and percent body fat only; unit conversion is not implemented.",
     ]
+    if audit.identity_policy == IdentityPolicy.POINT_TIME:
+        limitations.append("Type and normalized point time identify candidates, not guaranteed shared record identities; collisions remain unresolved.")
+    if AppleHealthProfile.XML in (audit.source.profile, audit.target.profile):
+        limitations.append("Apple Health XML compares supported scalar point measurements only, not source/device metadata, creation dates, embedded metadata or profile/export descriptors. Other top-level objects are reported as unsupported.")
     if mode == VerificationMode.PREFLIGHT:
         limitations.append("A preflight comparison is not independent evidence that a destination service stored the data.")
     else:
@@ -64,7 +70,8 @@ def build_receipt(audit: AuditResult, mode: VerificationMode, *, include_values:
     return {
         "receipt_version": "0.1",
         "software_version": __version__,
-        "policy_id": "explicit-id-exact-decimal-aware-time-v1",
+        "policy_id": "point-time-exact-decimal-v1" if audit.identity_policy == IdentityPolicy.POINT_TIME else "explicit-id-exact-decimal-aware-time-v1",
+        "identity_policy": audit.identity_policy.value,
         "verification_mode": mode.value,
         "passed": audit.passed,
         "coverage": audit.coverage,

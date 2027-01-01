@@ -1,8 +1,15 @@
 """Deterministic reconciliation by explicit shared record IDs."""
 from collections import Counter, defaultdict
+import hashlib
+from enum import StrEnum
 from dataclasses import dataclass
 
-from .models import Dataset, InputIssue, Observation
+from .models import AppleHealthProfile, Dataset, InputIssue, Observation
+
+
+class IdentityPolicy(StrEnum):
+    EXPLICIT_ID = "explicit-id"
+    POINT_TIME = "point-time"
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +36,7 @@ class AuditResult:
     source: Dataset
     target: Dataset
     findings: tuple[Finding, ...]
+    identity_policy: IdentityPolicy = IdentityPolicy.EXPLICIT_ID
 
     @property
     def counts(self) -> dict[str, int]:
@@ -56,10 +64,17 @@ class AuditResult:
                 and all(item.outcome in {"identical", "equivalent"} for item in self.findings))
 
 
-def _groups(dataset: Dataset) -> dict[str, tuple[Observation, ...]]:
+def _groups(dataset: Dataset, identity_policy: IdentityPolicy) -> dict[str, tuple[Observation, ...]]:
     records: dict[str, list[Observation]] = defaultdict(list)
     for entry in dataset.records:
-        records[entry.record_id].append(entry)
+        if identity_policy == IdentityPolicy.POINT_TIME:
+            # Value/unit and source labels are deliberately excluded. Equal keys
+            # are candidates, not proof of identity; collisions remain unresolved.
+            material = entry.record_type + "\0" + entry.observed_at.isoformat()
+            key = "pt-v1:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
+        else:
+            key = entry.record_id
+        records[key].append(entry)
     return {key: tuple(sorted(entries, key=lambda entry: entry.row)) for key, entries in records.items()}
 
 
@@ -83,9 +98,12 @@ def _match(key: str, source: tuple[Observation, ...], target: tuple[Observation,
     return Finding("identical" if same_representation else "equivalent", key, source, target)
 
 
-def reconcile(source: Dataset, target: Dataset) -> AuditResult:
-    """Compare validated records; duplicates are never paired arbitrarily."""
-    left, right = _groups(source), _groups(target)
+def reconcile(source: Dataset, target: Dataset, *, identity_policy: IdentityPolicy = IdentityPolicy.EXPLICIT_ID) -> AuditResult:
+    """Compare validated records with a declared policy; collisions remain unresolved."""
+    identity_policy = IdentityPolicy(identity_policy)
+    if AppleHealthProfile.XML in (source.profile, target.profile) and identity_policy != IdentityPolicy.POINT_TIME:
+        raise ValueError("Apple Health XML requires the explicit point-time candidate matching policy.")
+    left, right = _groups(source, identity_policy), _groups(target, identity_policy)
     findings = [_match(key, left.get(key, ()), right.get(key, ())) for key in sorted(left.keys() | right.keys())]
     findings.extend(Finding(issue.classification, source_issue=issue)
                     for issue in sorted(source.issues, key=lambda item: (item.row, item.code)))
@@ -93,8 +111,8 @@ def reconcile(source: Dataset, target: Dataset) -> AuditResult:
                     for issue in sorted(target.issues, key=lambda item: (item.row, item.code)))
     if not findings:
         findings.append(Finding("empty_scope"))
-    audit = AuditResult(source, target, tuple(findings))
+    audit = AuditResult(source, target, tuple(findings), identity_policy)
     if audit.source_accounted != source.input_count or audit.target_accounted != target.input_count:
         findings.append(Finding("accounting_error"))
-        audit = AuditResult(source, target, tuple(findings))
+        audit = AuditResult(source, target, tuple(findings), identity_policy)
     return audit
