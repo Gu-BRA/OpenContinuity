@@ -27,6 +27,19 @@ python -m opencontinuity verify receipt.json examples/source.csv examples/target
 
 The `verify` command rechecks a stored receipt against caller-supplied source and target files: it verifies artifact digests and sizes, adapter and policy versions, reruns reconciliation and compares the regenerated report against the stored one, reporting tampering or mismatched input without exposing personal values. Exit codes: **0** the receipt matches the supplied files; **1** verification completed with mismatches; **2** fatal receipt or input error. Like the audit itself, verification does not authenticate provenance; it rechecks the supplied artifacts against the stored receipt.
 
+### Graphical workspace (local, read-only)
+
+```sh
+python -m opencontinuity.workspace_app
+```
+
+The workspace is a local Tkinter application (standard library only, no extra dependencies) that presents the same audited engine as the CLI: pick two local artifacts, choose source/target profiles and the matching policy, optionally include record values, and review coverage, discrepancy groups with row references and record details. A minimized JSON receipt can be exported from the window. It makes no network calls, sends no telemetry and never writes to the input artifacts. Requires a Python with Tkinter (`python-tk` on macOS, `python3-tk` on Debian/Ubuntu); without it the command prints installation guidance and exits **2**. The headless engine is also exposed as a CLI subcommand:
+
+```sh
+python -m opencontinuity workspace examples/source.csv examples/target.csv \
+  --source-profile decimal_comma --target-profile decimal_point --mode preflight
+```
+
 ```sh
 python -m unittest discover -v
 ```
@@ -85,7 +98,7 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 ## Project status
 
-**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg). Automatic migrations, broader health type/unit support, a stable SDK, desktop UI and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
+**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg) and a local read-only Tkinter workspace with receipt export. Automatic migrations, broader health type/unit support, a stable SDK and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
 
 ## Documentation
 
