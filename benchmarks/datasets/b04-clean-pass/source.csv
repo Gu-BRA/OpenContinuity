@@ -1,0 +1,4 @@
+record_id;type;observed_at;value;unit
+b04-mass-001;body_mass;2026-05-01T08:00:00-03:00;72,4;kg
+b04-mass-002;body_mass;2026-05-02T08:00:00-03:00;71,8;kg
+b04-fat-001;body_fat_percentage;2026-05-03T08:00:00-03:00;20,0;%

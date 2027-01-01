@@ -1,0 +1,22 @@
+{
+  "source_profile": "decimal_comma",
+  "target_profile": "decimal_point",
+  "match_by": "explicit-id",
+  "mode": "preflight",
+  "expected_unconditional_pass": false,
+  "notes": "Declared lb to kg conversion (factor 2.2046226218). The target values are the exact Decimal products truncated to 7 decimals, so canonical comparison reports the two converted rows as modified (declared-conversion equality does not survive truncation); b02-mass-002 is unchanged.",
+  "findings": [
+    {
+      "record_id": "b02-mass-001",
+      "outcome": "modified"
+    },
+    {
+      "record_id": "b02-mass-002",
+      "outcome": "equivalent"
+    },
+    {
+      "record_id": "b02-mass-003",
+      "outcome": "modified"
+    }
+  ]
+}
