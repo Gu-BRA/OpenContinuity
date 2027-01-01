@@ -1,0 +1,4 @@
+record_id;type;observed_at;value;unit
+b03-mass-001;body_mass;2026-04-01T08:00:00-03:00;72,4;kg
+b03-mass-002;body_mass;2026-04-02T08:30:00-03:00;71,8;kg
+b03-mass-003;body_mass;2026-04-03T09:00:00-03:00;72,1;kg

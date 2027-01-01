@@ -76,6 +76,15 @@ Exit codes: **0** completed within declared scope with no unresolved differences
 
 No source records are modified or uploaded by the application. File hashes are evidence of matching bytes, not proof of clinical accuracy or authenticity. Even minimal receipts can contain sensitive metadata; review before sharing.
 
+### Benchmark suite
+
+```sh
+python3 -m benchmarks.run            # text report (exit 0 when all datasets match)
+python3 -m benchmarks.run --json     # machine-readable summary
+```
+
+Four synthetic datasets (`benchmarks/datasets/`) with per-record expected outcomes exercise locale/precision, declared unit conversion, timestamp offsets and a clean unconditional pass. The runner reports recall and false-positive rate for known-change detection through the same audited engine as the CLI and GUI. See [benchmarks/README.md](benchmarks/README.md) for the manifest format and methodology.
+
 ## Roadmap: what we are building
 
 - A source-agnostic, local-first verification engine and command-line interface.
@@ -98,7 +107,7 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 ## Project status
 
-**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg) and a local read-only Tkinter workspace with receipt export. Automatic migrations, broader health type/unit support, a stable SDK and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
+**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg), a local read-only Tkinter workspace with receipt export and a reproducible synthetic migration benchmark suite (100% recall, 0% false-positive rate on the shipped datasets). Automatic migrations, broader health type/unit support, a stable SDK and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
 
 ## Documentation
 

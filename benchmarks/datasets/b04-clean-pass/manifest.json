@@ -1,0 +1,13 @@
+{
+  "source_profile": "decimal_comma",
+  "target_profile": "decimal_point",
+  "match_by": "explicit-id",
+  "mode": "preflight",
+  "expected_unconditional_pass": true,
+  "notes": "Identical canonical values across locale and offset differences; the only expected unconditional pass in the suite.",
+  "findings": [
+    {"record_id": "b04-mass-001", "outcome": "equivalent"},
+    {"record_id": "b04-mass-002", "outcome": "equivalent"},
+    {"record_id": "b04-fat-001", "outcome": "equivalent"}
+  ]
+}

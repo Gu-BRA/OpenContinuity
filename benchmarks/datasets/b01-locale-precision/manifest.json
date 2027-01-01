@@ -1,0 +1,15 @@
+{
+  "source_profile": "decimal_comma",
+  "target_profile": "decimal_point",
+  "match_by": "explicit-id",
+  "mode": "preflight",
+  "expected_unconditional_pass": false,
+  "notes": "Decimal comma to dot with trailing-zero padding; one corrupted zero; one missing; one unexpected extra record.",
+  "findings": [
+    {"record_id": "b01-mass-001", "outcome": "modified"},
+    {"record_id": "b01-mass-002", "outcome": "equivalent"},
+    {"record_id": "b01-mass-003", "outcome": "missing"},
+    {"record_id": "b01-fat-001", "outcome": "equivalent"},
+    {"record_id": "b01-mass-900", "outcome": "unexpected"}
+  ]
+}

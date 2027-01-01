@@ -1,0 +1,22 @@
+{
+  "source_profile": "decimal_comma",
+  "target_profile": "decimal_point",
+  "match_by": "explicit-id",
+  "mode": "preflight",
+  "expected_unconditional_pass": false,
+  "notes": "b03-mass-001 and b03-mass-003 are the same instants expressed with different offsets (equivalent); b03-mass-002 is one hour later at equal value (modified time).",
+  "findings": [
+    {
+      "record_id": "b03-mass-001",
+      "outcome": "equivalent"
+    },
+    {
+      "record_id": "b03-mass-002",
+      "outcome": "modified"
+    },
+    {
+      "record_id": "b03-mass-003",
+      "outcome": "equivalent"
+    }
+  ]
+}
