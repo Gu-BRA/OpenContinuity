@@ -107,10 +107,11 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 ## Project status
 
-**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg), a local read-only Tkinter workspace with receipt export and a reproducible synthetic migration benchmark suite (100% recall, 0% false-positive rate on the shipped datasets). Automatic migrations, broader health type/unit support, a stable SDK and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
+**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg), a local read-only Tkinter workspace with receipt export, a reproducible synthetic migration benchmark suite (100% recall, 0% false-positive rate on the shipped datasets) and a stable public SDK ([guide](docs/sdk.md)). Automatic migrations, broader health type/unit support and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
 
 ## Documentation
 
+- [SDK guide](docs/sdk.md)
 - [Technical design](docs/design.md)
 - [Roadmap](docs/roadmap.md)
 - [First prototype implementation plan](docs/implementation-plan.md)
