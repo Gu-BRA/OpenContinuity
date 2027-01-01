@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import Any
 
 from . import __version__
+from .csv_adapter import UNIT_FACTORS
 from .models import AppleHealthProfile, Dataset, Observation
 from .reconcile import AuditResult, Finding, IdentityPolicy
 
@@ -14,17 +15,23 @@ class VerificationMode(StrEnum):
 
 def _artifact(dataset: Dataset) -> dict[str, Any]:
     xml = dataset.profile == AppleHealthProfile.XML
+    units = {kind: {unit: str(factor) for unit, factor in equivalences.items()}
+             for kind, equivalences in UNIT_FACTORS.items()} if not xml else {}
     return {"sha256": dataset.input_sha256, "size_bytes": dataset.size_bytes,
             "adapter": "apple-health-xml" if xml else "csv", "adapter_version": "0.1",
             "profile": dataset.profile.value, "locator_kind": "top-level-record-ordinal" if xml else "physical-row",
-            "record_count": dataset.input_count}
+            "record_count": dataset.input_count,
+            **({"unit_equivalences": units} if units else {})}
 
 
 def _private_record(observation: Observation) -> dict[str, Any]:
-    return {"row": observation.row, "type": observation.record_type,
-            "timestamp_utc": observation.observed_at.isoformat(),
-            "raw_timestamp": observation.raw_timestamp, "value": format(observation.value, "f"),
-            "raw_value": observation.raw_value, "unit": observation.unit}
+    result = {"row": observation.row, "type": observation.record_type,
+              "timestamp_utc": observation.observed_at.isoformat(),
+              "raw_timestamp": observation.raw_timestamp, "value": format(observation.value, "f"),
+              "raw_value": observation.raw_value, "unit": observation.unit}
+    if observation.unit_converted:
+        result["unit_converted"] = True
+    return result
 
 
 def _finding(item: Finding, include_values: bool) -> dict[str, Any]:
@@ -55,7 +62,7 @@ def build_receipt(audit: AuditResult, mode: VerificationMode, *, include_values:
         "A pass only concerns supported records in the two supplied files under the declared exact policy.",
         "File hashes identify bytes; they do not establish authenticity, completeness or clinical accuracy.",
         "Record counts, row locations and file digests may still reveal information; review before sharing.",
-        "This prototype supports kg body mass and percent body fat only; unit conversion is not implemented.",
+        "Supported units: body mass in kg with exact declared lb equivalence (factor 2.2046226218, canonical kg), and body fat percentage in %. Converted values are exact Decimal arithmetic; undeclared units remain unsupported.",
     ]
     if audit.identity_policy == IdentityPolicy.POINT_TIME:
         limitations.append("Type and normalized point time identify candidates, not guaranteed shared record identities; collisions remain unresolved.")

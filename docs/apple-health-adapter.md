@@ -6,7 +6,7 @@ The adapter extends the existing local audit tool without changing original file
 
 - Two discrete scalar types: Apple body mass (kg) and body fat percentage (%).
 - Apple-style timestamps with full numeric offset. Start and end must identify the same instant.
-- Decimal-point quantities compared exactly. No medical interpretation or unit conversion.
+- Decimal-point quantities compared exactly. No medical interpretation. The declared unit equivalences (body mass lb to kg, factor 2.2046226218) apply here too; other units stay unsupported.
 - Type/time candidate keys are deterministic and exclude values. The policy does not authenticate record identity; equal-key collisions cannot be resolved automatically.
 - Unknown top-level objects, unsupported type/unit/interval and invalid data are counted. ExportDate and Me are excluded descriptors, as are creation/source/device and nested metadata. Nested objects inside unsupported top-level structures are not independently mapped.
 - Each XML locator is an ordinal of a counted top-level object, not a byte offset or a persistent HealthKit identifier.

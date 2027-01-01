@@ -38,6 +38,9 @@ class Observation:
     raw_timestamp: str
     raw_value: str
     row: int
+    # True when the declared unit is not the canonical unit but an explicitly
+    # accepted equivalent that normalizes onto the canonical unit exactly.
+    unit_converted: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,6 +13,12 @@ from .models import CsvProfile, Dataset, InputIssue, Observation, ParseLimits
 
 FIELDS = frozenset(("record_id", "type", "observed_at", "value", "unit"))
 UNITS = {"body_mass": "kg", "body_fat_percentage": "%"}
+# Explicitly accepted unit equivalences per canonical unit. Each accepted unit
+# maps to an exact Decimal factor; conversion is exact and declared, never
+# inferred from locale or context. Only lb (mass) is covered so far; anything
+# else stays unsupported until declared here and tested.
+UNIT_FACTORS = {"body_mass": {"kg": Decimal(1), "lb": Decimal("2.2046226218")},
+                "body_fat_percentage": {"%": Decimal(1)}}
 DECIMAL_POINT = re.compile(r"[+-]?[0-9]+(?:\.[0-9]+)?")
 DECIMAL_COMMA = re.compile(r"[+-]?[0-9]+(?:,[0-9]+)?")
 TIMESTAMP = re.compile(
@@ -32,13 +38,10 @@ def _parse_observation(fields: dict[str, str], profile: CsvProfile, row: int) ->
     kind, unit = fields["type"], fields["unit"]
     if kind not in UNITS:
         return InputIssue(row, "unsupported_type", "unsupported")
-    if unit != UNITS[kind]:
-        return InputIssue(row, "unsupported_unit", "unsupported")
     raw_value = fields["value"]
     pattern = DECIMAL_COMMA if profile == CsvProfile.DECIMAL_COMMA else DECIMAL_POINT
     if not pattern.fullmatch(raw_value) or len(raw_value) > 100:
         return InputIssue(row, "invalid_value")
-    value = Decimal(raw_value.replace(",", ".") if profile == CsvProfile.DECIMAL_COMMA else raw_value)
     raw_timestamp = fields["observed_at"]
     # RFC 3339's -00:00 means unknown offset, not known UTC.
     if not TIMESTAMP.fullmatch(raw_timestamp) or raw_timestamp.endswith("-00:00"):
@@ -47,7 +50,15 @@ def _parse_observation(fields: dict[str, str], profile: CsvProfile, row: int) ->
         observed_at = datetime.fromisoformat(raw_timestamp).astimezone(timezone.utc)
     except (ValueError, OverflowError):
         return InputIssue(row, "invalid_timestamp")
-    return Observation(record_id, kind, observed_at, value, unit, raw_timestamp, raw_value, row)
+    value = Decimal(raw_value.replace(",", ".") if profile == CsvProfile.DECIMAL_COMMA else raw_value)
+    factors = UNIT_FACTORS.get(kind, {})
+    if unit not in factors:
+        return InputIssue(row, "unsupported_unit", "unsupported")
+    converted = unit != UNITS[kind]
+    if converted:
+        value = value * factors[unit]
+    return Observation(record_id, kind, observed_at, value, unit, raw_timestamp, raw_value, row,
+                       unit_converted=converted)
 
 
 def _validate_quoting(text: str, delimiter: str) -> None:
