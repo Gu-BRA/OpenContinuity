@@ -45,7 +45,7 @@ XML limits are 64 MiB, 500,000 counted objects, 1,000,000 total elements, depth 
 
 - UTF-8 CSV with exactly five uniquely named headers: `record_id,type,observed_at,value,unit` (column order may differ).
 - Explicit `decimal_comma` (semicolon delimiter) or `decimal_point` (comma delimiter) profile; no grouping or scientific notation.
-- `body_mass` in kg and `body_fat_percentage` in percent. Cross-unit conversion and other types are unsupported and reported, not silently normalized.
+- `body_mass` in kg with an explicitly declared lb equivalence (exact Decimal factor 2.2046226218, canonical kg) and `body_fat_percentage` in percent. Undeclared units and other types are unsupported and reported, not silently normalized. A converted record keeps its original unit and raw value in the receipt; a declared conversion that yields an equal canonical value compares as equivalent, while an undeclared unit change at equal canonical value is reported as modified.
 - CSV uses explicit shared IDs by default; the opt-in point-time policy is a bounded candidate match for scalar observations. Full timezone offsets or `Z` are required; timestamps are normalized to UTC with up to microsecond precision.
 - Exact decimal comparison, detection of modified, missing, unexpected, duplicate, invalid and unsupported records, and per-side reconciliation accounting.
 - Default CSV input limits: 8 MiB, 100,000 records and 4,096 characters per field per file. Over-limit and structurally invalid input fail without partial success.
@@ -77,7 +77,7 @@ An input export contains a body mass measurement of `72,4 kg` in a Portuguese lo
 
 ## Project status
 
-**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha. Automatic migrations, broader health type/unit support, a stable SDK, desktop UI and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
+**Prototype v0.2.0a1.** The CSV parser, experimental Apple Health XML adapter, deterministic reconciler, local CLI and JSON receipt are implemented as an alpha, with explicit declared unit conversions for body mass (lb to kg). Automatic migrations, broader health type/unit support, a stable SDK, desktop UI and AI-assisted mapping remain planned. The repository makes no claim about user counts, download statistics, external contributors or compatibility beyond what is explicitly implemented and tested.
 
 ## Documentation
 

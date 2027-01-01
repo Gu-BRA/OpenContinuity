@@ -1,13 +1,15 @@
 import json
 import unittest
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from opencontinuity.csv_adapter import parse_csv
-from opencontinuity.models import CsvProfile, InputIssue
+from opencontinuity.models import CsvProfile, InputIssue, Observation
 from opencontinuity.reconcile import reconcile
 
 ROOT = Path(__file__).resolve().parents[1]
+TIME = "2026-01-01T11:00:00Z"
 
 
 class ReconcileTests(unittest.TestCase):
@@ -94,3 +96,42 @@ class ReconcileTests(unittest.TestCase):
         self.assertFalse(audit.passed)
         self.assertEqual(audit.coverage, "partial")
         self.assertEqual(audit.counts["accounting_error"], 1)
+
+    def test_exact_unit_conversion_is_equivalent_not_identical(self):
+        from decimal import Decimal
+
+        kg = Observation("a", "body_mass", datetime.fromisoformat(TIME.replace("Z", "+00:00")),
+                         Decimal("158.5") * Decimal("2.2046226218"), "kg", TIME, "349.43268555530", 2)
+        lb = Observation("a", "body_mass", datetime.fromisoformat(TIME.replace("Z", "+00:00")),
+                         Decimal("158.5") * Decimal("2.2046226218"), "lb", TIME, "158.5", 2, unit_converted=True)
+        source = replace(self.source, input_count=1, records=(kg,))
+        target = replace(self.source, input_count=1, records=(lb,))
+        audit = reconcile(source, target)
+        self.assertEqual(audit.counts, {"equivalent": 1})
+        self.assertTrue(audit.passed)
+        item = audit.findings[0]
+        self.assertEqual(item.changed_fields, ())
+
+    def test_converted_value_change_still_modified(self):
+        from decimal import Decimal
+
+        base = Observation("a", "body_mass", datetime.fromisoformat(TIME.replace("Z", "+00:00")),
+                           Decimal("158.5") * Decimal("2.2046226218"), "lb", TIME, "158.5", 2, unit_converted=True)
+        changed = replace(base, value=base.value + Decimal("0.1"))
+        audit = reconcile(replace(self.source, input_count=1, records=(base,)),
+                          replace(self.source, input_count=1, records=(changed,)))
+        item = audit.findings[0]
+        self.assertEqual(item.outcome, "modified")
+        self.assertEqual(item.changed_fields, ("value",))
+
+    def test_converted_and_unconverted_same_raw_number_differs(self):
+        from decimal import Decimal
+
+        converted = Observation("a", "body_mass", datetime.fromisoformat(TIME.replace("Z", "+00:00")),
+                                Decimal("158.5") * Decimal("2.2046226218"), "lb", TIME, "158.5", 2, unit_converted=True)
+        raw = replace(converted, unit="kg", raw_value="158.5", value=Decimal("158.5"), unit_converted=False)
+        audit = reconcile(replace(self.source, input_count=1, records=(converted,)),
+                          replace(self.source, input_count=1, records=(raw,)))
+        item = audit.findings[0]
+        self.assertEqual(item.outcome, "modified")
+        self.assertEqual(item.changed_fields, ("value",))

@@ -59,10 +59,36 @@ class CsvAdapterTests(unittest.TestCase):
         self.assertEqual([issue.code for issue in data.issues], ["invalid_timestamp"] * len(times))
 
     def test_unknown_type_and_unit_reported(self):
-        data = self.parse_text(make_csv([f"a,unknown,{TIME},72,kg", f"b,body_mass,{TIME},72,lb", f"c,body_fat_percentage,{TIME},20,%"]))
+        data = self.parse_text(make_csv([f"a,unknown,{TIME},72,kg", f"b,body_mass,{TIME},72,g", f"c,body_fat_percentage,{TIME},20,%"]))
         self.assertEqual(len(data.records), 1)
         self.assertEqual([i.code for i in data.issues], ["unsupported_type", "unsupported_unit"])
         self.assertEqual(data.input_count, 3)
+
+    def test_declared_unit_equivalences(self):
+        # 158.5 lb must normalize to exactly 158.5 * 2.2046226218 kg.
+        data = self.parse_text(make_csv([f"a,body_mass,{TIME},158.5,lb", f"b,body_mass,{TIME},72,kg",
+                                         f"c,body_fat_percentage,{TIME},20,percent"]))
+        self.assertEqual(len(data.records), 2)
+        self.assertEqual(data.records[0].value, Decimal("158.5") * Decimal("2.2046226218"))
+        self.assertTrue(data.records[0].unit_converted)
+        self.assertEqual(data.records[0].unit, "lb")
+        self.assertFalse(data.records[1].unit_converted)
+        # Unknown units stay unsupported rather than silently normalized.
+        self.assertEqual([i.code for i in data.issues], ["unsupported_unit"])
+        self.assertEqual(data.input_count, 3)
+
+    def test_zero_converts_exactly_and_is_not_a_null(self):
+        data = self.parse_text(make_csv([f"z,body_mass,{TIME},0,lb", f"p,body_fat_percentage,{TIME},0,%"]))
+        self.assertEqual(len(data.records), 2)
+        self.assertEqual(data.records[0].value, Decimal(0))
+        self.assertTrue(data.records[0].unit_converted)
+        self.assertFalse(data.records[1].unit_converted)
+
+    def test_undeclared_unit_is_never_guessed(self):
+        # 'kilogram' is not declared even though kg is; it stays unsupported.
+        data = self.parse_text(make_csv([f"a,body_mass,{TIME},72,kilogram"]))
+        self.assertEqual(len(data.records), 0)
+        self.assertEqual([i.code for i in data.issues], ["unsupported_unit"])
 
     def test_missing_identity_and_wrong_column_count(self):
         data = self.parse_text(make_csv([f",body_mass,{TIME},72,kg", "a,body_mass"]))

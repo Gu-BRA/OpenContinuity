@@ -51,7 +51,12 @@ class AppleHealthTests(unittest.TestCase):
                 RECORD.replace('unit="kg"', 'unit="lb"')]
         data = self.parse_text('<HealthData>'+''.join(rows)+'</HealthData>')
         self.assertEqual(data.input_count, 4)
-        self.assertEqual([i.code for i in data.issues], ["invalid_value", "unsupported_interval", "invalid_timestamp", "unsupported_unit"])
+        # lb is now a declared body-mass equivalence, so the fourth row is a
+        # converted record, not an unsupported unit issue.
+        self.assertEqual([i.code for i in data.issues], ["invalid_value", "unsupported_interval", "invalid_timestamp"])
+        self.assertEqual(len(data.records), 1)
+        self.assertEqual(data.records[0].unit, "lb")
+        self.assertTrue(data.records[0].unit_converted)
 
     def test_dtd_cannot_inject_default_measurement(self):
         text = '<!DOCTYPE HealthData [<!ELEMENT HealthData ANY><!ELEMENT Record EMPTY><!ATTLIST Record value CDATA "72.4">]><HealthData>'+RECORD.replace(' value="72.4"','')+'</HealthData>'

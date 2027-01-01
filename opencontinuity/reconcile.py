@@ -90,11 +90,17 @@ def _match(key: str, source: tuple[Observation, ...], target: tuple[Observation,
         ("type", left.record_type, right.record_type),
         ("timestamp", left.observed_at, right.observed_at),
         ("value", left.value, right.value),
-        ("unit", left.unit, right.unit),
     ) if a != b)
     if changes:
         return Finding("modified", key, source, target, changed_fields=changes)
-    same_representation = (left.raw_timestamp == right.raw_timestamp and left.raw_value == right.raw_value)
+    # Canonical values are equal; a differing unit label means one side holds
+    # an explicitly declared conversion, which is equivalent, not identical.
+    converted = left.unit != right.unit
+    if converted and not (left.unit_converted or right.unit_converted):
+        # Undeclared unit change at equal canonical value: still a change.
+        return Finding("modified", key, source, target, changed_fields=("unit",))
+    same_representation = (left.raw_timestamp == right.raw_timestamp and left.raw_value == right.raw_value
+                           and left.unit == right.unit)
     return Finding("identical" if same_representation else "equivalent", key, source, target)
 
 

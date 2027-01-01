@@ -84,3 +84,20 @@ class CliTests(unittest.TestCase):
                                  "--source-profile", "decimal_comma", "--target-profile", "decimal_point"],
                                 cwd=ROOT, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 2)
+
+    def test_unit_equivalences_declared_in_receipt_and_conversion_reported(self):
+        with tempfile.TemporaryDirectory() as path:
+            kg = Path(path) / "kg.csv"
+            lb = Path(path) / "lb.csv"
+            kg.write_text("record_id,type,observed_at,value,unit\nm-1,body_mass,2026-01-01T11:00:00Z,349.43268555530,kg\n")
+            lb.write_text("record_id,type,observed_at,value,unit\nm-1,body_mass,2026-01-01T11:00:00Z,158.5,lb\n")
+            result = self.run_cli(source=kg, target=lb, source_profile="decimal_point",
+                                  target_profile="decimal_point", extra=("--include-values",))
+            data = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(data["summary"]["findings"], {"equivalent": 1})
+            self.assertEqual(data["artifacts"]["target"]["unit_equivalences"]["body_mass"]["lb"], "2.2046226218")
+            converted = next(f for f in data["findings"] if f["outcome"] == "equivalent")
+            self.assertTrue(converted["target_records"][0]["unit_converted"])
+            self.assertNotIn("unit_converted", converted["source_records"][0])
+            self.assertIn("exact declared lb equivalence", " ".join(data["limitations"]))
