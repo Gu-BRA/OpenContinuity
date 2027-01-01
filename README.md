@@ -19,6 +19,14 @@ The demonstration should exit with code **1** and produce a JSON receipt with on
 
 Save a receipt to a new file using shell redirection (choose a path distinct from either input). By default the JSON omits record IDs, measurement values, timestamps and input paths. Use `--include-values` only for a private investigation; it exposes record identities and values.
 
+### Recheck a receipt
+
+```sh
+python -m opencontinuity verify receipt.json examples/source.csv examples/target.csv
+```
+
+The `verify` command rechecks a stored receipt against caller-supplied source and target files: it verifies artifact digests and sizes, adapter and policy versions, reruns reconciliation and compares the regenerated report against the stored one, reporting tampering or mismatched input without exposing personal values. Exit codes: **0** the receipt matches the supplied files; **1** verification completed with mismatches; **2** fatal receipt or input error. Like the audit itself, verification does not authenticate provenance; it rechecks the supplied artifacts against the stored receipt.
+
 ```sh
 python -m unittest discover -v
 ```
